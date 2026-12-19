@@ -61,8 +61,9 @@ local function buildMenu(data)
     ---@param text string
     ---@param select fun()
     ---@param value string?
-    local function add(text, select, value)
-        rows[#rows + 1] = { label = text, select = select, value = value and function() return value end }
+    ---@param submenu? boolean
+    local function add(text, select, value, submenu)
+        rows[#rows + 1] = { label = text, select = select, submenu = submenu, value = value and function() return value end }
     end
     if not data.name then
         if data.invite then
@@ -83,12 +84,13 @@ local function buildMenu(data)
             members[#members + 1] = {
                 label = title,
                 value = function() return member.leader and label('leader') or kick and label('kick') or '' end,
+                submenu = kick ~= nil and kick ~= false,
                 select = kick and confirm(label('remove', member.id), 'kick ' .. member.id) or nil,
             }
         end
         add(label('roster'), function()
             ui.openMenu({ title = data.name, rows = members })
-        end, ('%d/%d'):format(#members, data.limit))
+        end, ('%d/%d'):format(#members, data.limit), true)
         if data.leader then add(label('invite'), prompt('invite')) end
         local fight = data.fight
         if fight then
@@ -104,7 +106,7 @@ local function buildMenu(data)
                 add(label(fight.ready and 'withdraw' or 'volunteer'), command('ready'), count)
             end
         end
-        add(label('leave'), confirm(label('leave'), 'leave'))
+        add(label('leave'), confirm(label('leave'), 'leave'), nil, true)
     end
     return { title = data.name or label('title'), rows = rows }
 end
